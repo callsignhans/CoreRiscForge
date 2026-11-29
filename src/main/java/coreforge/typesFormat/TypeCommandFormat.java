@@ -2,7 +2,8 @@ package coreforge.typesFormat;
 
 import coreforge.KernelCommand;
 import coreforge.Register;
-import coreforge.commands.*;
+import coreforge.commands.Command;
+import coreforge.commands.RiscVCommand;
 import org.reflections.Reflections;
 
 import java.lang.reflect.InvocationTargetException;
@@ -51,8 +52,9 @@ public abstract class TypeCommandFormat<T extends Register<T>> {
                     try {
                         commands.put(nowOpcode, command.getConstructor(KernelCommand.class)
                                 .newInstance(cpu));
-                    } catch (InstantiationException | IllegalAccessException | InvocationTargetException
-                            | NoSuchMethodException e) {
+                    } catch (InstantiationException | IllegalAccessException |
+                             InvocationTargetException
+                             | NoSuchMethodException e) {
                         if (e.getClass() == InvocationTargetException.class) {
                             Throwable originalException = e.getCause();
                             if (originalException instanceof RuntimeException) {
@@ -118,6 +120,19 @@ public abstract class TypeCommandFormat<T extends Register<T>> {
         getArgs(args, command);
         commands.get(opcode).setValue(args);
         return commands.get(opcode);
+    }
+
+    protected final int toInt(byte[] command) {
+        return ((command[0] & 0xFF) << 24)
+                | ((command[1] & 0xFF) << 16)
+                | ((command[2] & 0xFF) << 8)
+                | (command[3] & 0xFF);
+    }
+
+    protected final int getNbits(int num, int n) {
+        if (n <= 0) return 0;
+        if (n >= 32) return num;
+        return num & (-1 >>> (32 - n));
     }
 
 }
