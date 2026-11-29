@@ -26,17 +26,30 @@ public class JumpTypeFormat<T extends Register<T>> extends TypeCommandFormat<T> 
 
     @Override
     protected int getOpcodeFromCommand(byte[] command) {
-        return 0;
+        return getNbits(toInt(command), 7);
     }
 
     @Override
     protected int getCountArg() {
-        return 0;
+        return 2;
     }
 
     @Override
     protected void getArgs(int[] outputArray, byte[] command) {
+        int cmd = toInt(command);
 
+        int rd = getNbits(cmd >> 7, 5);
+
+        int imm19_12 = getNbits(cmd >>> 12, 8);
+        int imm11 = getNbits(cmd >>> 20, 1);
+        int imm10_1 = getNbits(cmd >>> 21, 10);
+        int imm20 = getNbits(cmd >>> 31, 1);
+
+        int imm = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
+        imm = (imm << 11) >> 11;
+
+        outputArray[0] = rd;
+        outputArray[1] = imm;
     }
 
     @Override

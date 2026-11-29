@@ -28,8 +28,8 @@ public class BranchTypeFormat<T extends Register<T>> extends TypeCommandFormat<T
     @Override
     protected int getOpcodeFromCommand(byte[] command) {
         int cmd = toInt(command);
-        int opcode = cmd & 0b1111111;
-        int funct3 = cmd & 0b111;
+        int funct3 = getNbits(cmd >>> 12, 3);
+        int opcode = getNbits(cmd, 7);
         return (funct3 << 7) | opcode;
     }
 
@@ -42,13 +42,13 @@ public class BranchTypeFormat<T extends Register<T>> extends TypeCommandFormat<T
     protected void getArgs(int[] outputArray, byte[] command) {
         int cmd = toInt(command);
 
-        int rs1 = (cmd >> 15) & 0b11111;
-        int rs2 = (cmd >> 20) & 0b11111;
+        int rs1 = getNbits(cmd >>> 15, 5);
+        int rs2 = getNbits(cmd >>> 20, 5);
 
-        int imm12 = (cmd >> 31) & 0b1;
-        int imm10_5 = (cmd >> 5) & 0b111111;
-        int imm4_1 = (cmd >> 8) & 0b1111;
-        int imm11 = (cmd >> 7) & 0b1;
+        int imm12 = getNbits(cmd >>> 31, 1);
+        int imm10_5 = getNbits(cmd >>> 25, 6);
+        int imm4_1 = getNbits(cmd >>> 8, 4);
+        int imm11 = getNbits(cmd >>> 7, 1);
 
         int imm = (imm12 << 12) | (imm11 << 11) | (imm10_5 << 5) | (imm4_1 << 1);
         imm = (imm << 19) >> 19;

@@ -129,4 +129,10 @@ public abstract class TypeCommandFormat<T extends Register<T>> {
                 | (command[3] & 0xFF);
     }
 
+    protected final int getNbits(int num, int n) {
+        if (n <= 0) return 0;
+        if (n >= 32) return num;
+        return num & (-1 >>> (32 - n));
+    }
+
 }

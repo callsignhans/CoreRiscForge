@@ -26,17 +26,20 @@ public class UpperImmediateTypeFormat<T extends Register<T>> extends TypeCommand
 
     @Override
     protected int getOpcodeFromCommand(byte[] command) {
-        return 0;
+        return getNbits(toInt(command), 7);
     }
 
     @Override
     protected int getCountArg() {
-        return 0;
+        return 2;
     }
 
     @Override
     protected void getArgs(int[] outputArray, byte[] command) {
+        int cmd = toInt(command);
 
+        outputArray[0] = getNbits(cmd >>> 7, 5);
+        outputArray[1] = getNbits(cmd >>> 12, 20);
     }
 
     @Override
