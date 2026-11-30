@@ -9,7 +9,9 @@ import coreforge.typesFormat.RegisterTypeFormat;
 /**
  * Represents the RV32I {@code SRL} instruction.
  *
- * <p>In RISC-V, this instruction shifts a register right logically by a register-specified amount.
+ * <p>
+ * In RISC-V, this instruction shifts a register right logically by a
+ * register-specified amount.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -32,6 +34,9 @@ public class SrlCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo)
+                .and(argumentOneReg.createFromUnsignImmutable(0b11111));
+        cpu.writeReg(result, argumentOneReg.shiftRightUnsigned(argumentTwoReg).getVal());
     }
 }

@@ -9,7 +9,9 @@ import coreforge.typesFormat.RegisterTypeFormat;
 /**
  * Represents the RV32I {@code SLL} instruction.
  *
- * <p>In RISC-V, this instruction shifts a register left by a register-specified amount, filling
+ * <p>
+ * In RISC-V, this instruction shifts a register left by a register-specified
+ * amount, filling
  * with zeros.
  * The execution method is currently a stub.
  *
@@ -33,6 +35,10 @@ public class SllCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo)
+                .and(argumentOneReg.createFromUnsignImmutable(0b11111));
+        cpu.writeReg(result, argumentOneReg.shiftLeft(argumentTwoReg).getVal());
     }
+
 }

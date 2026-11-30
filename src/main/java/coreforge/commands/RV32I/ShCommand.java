@@ -10,7 +10,8 @@ import coreforge.typesFormat.StoreTypeFormat;
 /**
  * Represents the RV32I {@code SH} instruction.
  *
- * <p>In RISC-V, this instruction stores the low 16 bits of a register to memory.
+ * <p>
+ * In RISC-V, this instruction stores the low 16 bits of a register to memory.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -34,6 +35,8 @@ public class ShCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var data = cpu.readReg(argumentOne);
+        var address = cpu.readReg(result).add(data.createFromUnsignImmutable(argumentTwo)).getVal();
+        cpu.writeRamBits(address, data, (byte) 16);
     }
 }

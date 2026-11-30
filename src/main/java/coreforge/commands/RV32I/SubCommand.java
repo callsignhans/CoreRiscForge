@@ -9,7 +9,9 @@ import coreforge.typesFormat.RegisterTypeFormat;
 /**
  * Represents the RV32I {@code SUB} instruction.
  *
- * <p>In RISC-V, this instruction subtracts the second register value from the first.
+ * <p>
+ * In RISC-V, this instruction subtracts the second register value from the
+ * first.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -32,6 +34,7 @@ public class SubCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        cpu.writeReg(result, cpu.readReg(argumentOne)
+                .subtract(cpu.readReg(argumentTwo)).getVal());
     }
 }

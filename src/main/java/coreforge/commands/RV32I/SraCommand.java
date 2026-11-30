@@ -9,7 +9,9 @@ import coreforge.typesFormat.RegisterTypeFormat;
 /**
  * Represents the RV32I {@code SRA} instruction.
  *
- * <p>In RISC-V, this instruction shifts a register right arithmetically by a register-specified
+ * <p>
+ * In RISC-V, this instruction shifts a register right arithmetically by a
+ * register-specified
  * amount.
  * The execution method is currently a stub.
  *
@@ -33,6 +35,9 @@ public class SraCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo)
+                .and(argumentOneReg.createFromUnsignImmutable(0b11111));
+        cpu.writeReg(result, argumentOneReg.shiftRight(argumentTwoReg).getVal());
     }
 }

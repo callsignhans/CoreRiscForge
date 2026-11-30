@@ -9,7 +9,8 @@ import coreforge.typesFormat.RegisterTypeFormat;
 /**
  * Represents the RV32I {@code XOR} instruction.
  *
- * <p>In RISC-V, this instruction computes the bitwise XOR of two registers.
+ * <p>
+ * In RISC-V, this instruction computes the bitwise XOR of two registers.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -32,6 +33,7 @@ public class XorCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        cpu.writeReg(result, cpu.readReg(argumentOne)
+                .xor(cpu.readReg(argumentTwo)).getVal());
     }
 }

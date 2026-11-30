@@ -2,7 +2,6 @@ package coreforge.commands.RV32I;
 
 import coreforge.KernelCommand;
 import coreforge.Register;
-import coreforge.commands.Command;
 import coreforge.commands.RiscVCommand;
 import coreforge.commands.ThreeArgumentCommand;
 import coreforge.typesFormat.ImmediateTypeFormat;
@@ -10,7 +9,9 @@ import coreforge.typesFormat.ImmediateTypeFormat;
 /**
  * Represents the RV32I {@code ORI} instruction.
  *
- * <p>In RISC-V, this instruction computes the bitwise OR of a register and a sign-extended
+ * <p>
+ * In RISC-V, this instruction computes the bitwise OR of a register and a
+ * sign-extended
  * immediate.
  * The execution method is currently a stub.
  *
@@ -35,6 +36,8 @@ public class OriCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = argumentOneReg.createFromSignImmutable(argumentTwo, 12);
+        cpu.writeReg(result, argumentOneReg.or(argumentTwoReg).getVal());
     }
 }

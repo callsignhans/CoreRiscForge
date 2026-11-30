@@ -9,7 +9,9 @@ import coreforge.typesFormat.ImmediateTypeFormat;
 /**
  * Represents the RV32I {@code ANDI} instruction.
  *
- * <p>In RISC-V, this instruction computes the bitwise AND of a register and a sign-extended
+ * <p>
+ * In RISC-V, this instruction computes the bitwise AND of a register and a
+ * sign-extended
  * immediate.
  * The execution method is currently a stub.
  *
@@ -33,6 +35,8 @@ public class AndiCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = argumentOneReg.createFromSignImmutable(argumentTwo, 12);
+        cpu.writeReg(result, argumentOneReg.and(argumentTwoReg).getVal());
     }
 }

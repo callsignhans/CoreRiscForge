@@ -10,7 +10,9 @@ import coreforge.typesFormat.ImmediateTypeFormat;
 /**
  * Represents the RV32I {@code SLLI} instruction.
  *
- * <p>In RISC-V, this instruction shifts a register left by an immediate amount, filling with zeros.
+ * <p>
+ * In RISC-V, this instruction shifts a register left by an immediate amount,
+ * filling with zeros.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -34,6 +36,8 @@ public class SlliCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = argumentOneReg.createFromUnsignImmutable(argumentTwo & 0b11111);
+        cpu.writeReg(result, argumentOneReg.shiftLeft(argumentTwoReg).getVal());
     }
 }

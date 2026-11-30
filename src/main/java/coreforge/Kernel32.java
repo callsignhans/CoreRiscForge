@@ -43,10 +43,10 @@ public class Kernel32 implements KernelCommand<Register32>, KernelDebug {
             long address = startAddress + (long) index * cellSize;
             int addressBits = (int) address;
             long value = switch (width) {
-                case BYTE -> Byte.toUnsignedLong(readRamByte(addressBits));
-                case SHORT -> Short.toUnsignedLong(readRamShort(addressBits));
-                case INT -> Integer.toUnsignedLong(readRamInt(addressBits));
-                case LONG -> readRamLong(addressBits);
+                case BYTE -> Byte.toUnsignedLong(readRamByte(new Register32(addressBits)));
+                case SHORT -> Short.toUnsignedLong(readRamShort(new Register32(addressBits)));
+                case INT -> Integer.toUnsignedLong(readRamInt(new Register32(addressBits)));
+                case LONG -> readRamLong(new Register32(addressBits));
             };
             return new MemoryCell(address, value);
         });
@@ -63,42 +63,52 @@ public class Kernel32 implements KernelCommand<Register32>, KernelDebug {
     }
 
     @Override
-    public byte readRamByte(int num) {
+    public byte readRamByte(Register32 num) {
         return 0;
     }
 
     @Override
-    public short readRamShort(int num) {
+    public short readRamShort(Register32 num) {
         return 0;
     }
 
     @Override
-    public int readRamInt(int num) {
+    public int readRamInt(Register32 num) {
         return 0;
     }
 
     @Override
-    public long readRamLong(int num) {
+    public long readRamLong(Register32 num) {
         return 0;
     }
 
     @Override
-    public void writeRamByte(int num, byte val) {
+    public void writeRamByte(Register32 num, byte val) {
 
     }
 
     @Override
-    public void writeRamShort(int num, short val) {
+    public void writeRamShort(Register32 num, short val) {
 
     }
 
     @Override
-    public void writeRamInt(int num, int val) {
+    public void writeRamInt(Register32 num, int val) {
 
     }
 
     @Override
-    public void writeRamLong(int num, long val) {
+    public void writeRamLong(Register32 num, long val) {
 
+    }
+
+    @Override
+    public void writeRamBits(Register32 num, Register32 val, byte countBits) {
+
+    }
+
+    @Override
+    public Register32 readRamBits(Register32 num, byte countBits) {
+        return null;
     }
 }
