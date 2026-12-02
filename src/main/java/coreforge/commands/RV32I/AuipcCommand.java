@@ -9,7 +9,9 @@ import coreforge.typesFormat.UpperImmediateTypeFormat;
 /**
  * Represents the RV32I {@code AUIPC} instruction.
  *
- * <p>In RISC-V, this instruction adds an upper immediate to the current instruction address.
+ * <p>
+ * In RISC-V, this instruction adds an upper immediate to the current
+ * instruction address.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
@@ -32,6 +34,8 @@ public class AuipcCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var pcReg = cpu.readReg(32);
+        cpu.writeReg(result, pcReg.add(pcReg
+                .createFromUnsignImmutable(argument << 12)).getVal());
     }
 }
