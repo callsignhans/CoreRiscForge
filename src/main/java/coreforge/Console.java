@@ -62,7 +62,9 @@ public final class Console {
                 case "state", "regs" -> {
                     requireWordCount(words, 1, words[0]);
                     for (var register : kernel.dumpRegisters()) {
-                        writeLine("x" + register.index() + " = 0x" + Long.toHexString(register.value()));
+                        String name = register.index() == KernelCommand.REGISTER_COUNT - 1
+                                ? "pc" : "x" + register.index();
+                        writeLine(name + " = 0x" + Long.toHexString(register.value()));
                     }
                 }
                 case "dump" -> dumpMemory(words);

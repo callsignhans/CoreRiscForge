@@ -36,7 +36,7 @@ public class ShCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
     @Override
     public void startAction() {
         var data = cpu.readReg(argumentOne);
-        var address = cpu.readReg(result).add(data.createFromUnsignImmutable(argumentTwo)).getVal();
+        var address = cpu.readReg(result).add(data.createFromUnsignImmutable(argumentTwo));
         cpu.writeRamBits(address, data, (byte) 16);
     }
 }
