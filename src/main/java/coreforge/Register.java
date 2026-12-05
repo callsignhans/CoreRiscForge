@@ -19,6 +19,13 @@ public interface Register<T> extends Comparable<Register<T>> {
     T getVal();
 
     /**
+     * @return less zero - (-1),
+     *         if more zero - (1)
+     *         if equals - (0)
+     */
+    byte compareZero();
+
+    /**
      * Adds another register value to this value.
      *
      * @param other right-hand operand

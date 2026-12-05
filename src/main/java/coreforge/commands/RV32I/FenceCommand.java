@@ -2,7 +2,6 @@ package coreforge.commands.RV32I;
 
 import coreforge.KernelCommand;
 import coreforge.Register;
-import coreforge.commands.Command;
 import coreforge.commands.RiscVCommand;
 import coreforge.commands.ThreeArgumentCommand;
 import coreforge.typesFormat.ImmediateTypeFormat;
@@ -10,7 +9,8 @@ import coreforge.typesFormat.ImmediateTypeFormat;
 /**
  * Represents the RV32I {@code FENCE} instruction.
  *
- * <p>In RISC-V, this instruction orders memory and device I/O operations.
+ * <p>
+ * In RISC-V, this instruction orders memory and device I/O operations.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel

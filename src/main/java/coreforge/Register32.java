@@ -107,4 +107,14 @@ public class Register32 implements Register<Register32> {
     public int compareTo(Register<Register32> register32Register) {
         return 0;
     }
+
+    @Override
+    public byte compareZero() {
+        if (value > 0) {
+            return 1;
+        } else if (value < 0) {
+            return -1;
+        }
+        return 0;
+    }
 }

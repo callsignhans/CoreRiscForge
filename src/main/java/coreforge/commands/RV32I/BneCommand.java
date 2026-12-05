@@ -2,21 +2,21 @@ package coreforge.commands.RV32I;
 
 import coreforge.KernelCommand;
 import coreforge.Register;
-import coreforge.commands.Command;
+import coreforge.commands.BranchCompareCommand;
 import coreforge.commands.RiscVCommand;
-import coreforge.commands.ThreeArgumentCommand;
 import coreforge.typesFormat.BranchTypeFormat;
 
 /**
  * Represents the RV32I {@code BNE} instruction.
  *
- * <p>In RISC-V, this instruction branches if the register values differ.
+ * <p>
+ * In RISC-V, this instruction branches if the register values differ.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel
  */
 @RiscVCommand(opcode = 0b0011100011, type = BranchTypeFormat.class)
-public class BneCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
+public class BneCommand<T extends Register<T>> extends BranchCompareCommand<T> {
     /**
      * Creates the {@code BNE} command for a kernel.
      *
@@ -33,6 +33,6 @@ public class BneCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        this.actionBranchCondition((t1, t2) -> !t1.isEqualRegistero(t2));
     }
 }
