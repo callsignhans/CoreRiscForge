@@ -2,7 +2,6 @@ package coreforge.commands.RV32I;
 
 import coreforge.KernelCommand;
 import coreforge.Register;
-import coreforge.commands.Command;
 import coreforge.commands.RiscVCommand;
 import coreforge.commands.ThreeArgumentCommand;
 import coreforge.typesFormat.ImmediateTypeFormat;
@@ -11,7 +10,9 @@ import coreforge.typesFormat.ImmediateTypeFormat;
 /**
  * Represents the RV32I {@code ECALL} instruction.
  *
- * <p>In RISC-V, this instruction requests a service from the execution environment.
+ * <p>
+ * In RISC-V, this instruction requests a service from the execution
+ * environment.
  * The execution method is currently a stub.
  *
  * @param <T> register implementation used by the kernel

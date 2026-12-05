@@ -9,7 +9,8 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Provides 32 integer registers, a program counter, and debugger access for RV32.
+ * Provides 32 integer registers, a program counter, and debugger access for
+ * RV32.
  * RAM is byte-addressed and little-endian. Unwritten addresses read as zero.
  * Bit-width accesses use the low 1 to 32 bits and preserve unwritten bits.
  */
@@ -28,11 +29,13 @@ public class Kernel32 implements KernelCommand<Register32>, KernelDebug {
         for (int i = 0; i < REGISTER_COUNT; i++) {
             regs.add(new Register32(0));
         }
+        decoder = new Decoder<>(this, List.of("RV32I"));
     }
 
     /**
      * Fetches and executes one RV32I instruction at the current program counter.
-     * Advances the program counter by four bytes if the instruction leaves it unwritten.
+     * Advances the program counter by four bytes if the instruction leaves it
+     * unwritten.
      */
     public void step() {
         int pcSlot = REGISTER_COUNT - 1;
@@ -43,9 +46,6 @@ public class Kernel32 implements KernelCommand<Register32>, KernelDebug {
                     + Integer.toHexString(currentAddress));
         }
 
-        if (decoder == null) {
-            decoder = new Decoder<>(this, List.of("RV32I"));
-        }
         int instruction = readRamInt(pc);
         var command = decoder.parse(ByteBuffer.allocate(Integer.BYTES).putInt(instruction).array());
 

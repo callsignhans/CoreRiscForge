@@ -6,7 +6,8 @@ import coreforge.Register;
 import java.util.List;
 
 /**
- * Registers RISC-V B-type commands. Opcode and operand extraction are still stubs.
+ * Registers RISC-V B-type commands. Opcode and operand extraction are still
+ * stubs.
  *
  * @param <T> register implementation used by the kernel
  */
@@ -17,8 +18,10 @@ public class BranchTypeFormat<T extends Register<T>> extends TypeCommandFormat<T
      *
      * @param opcode      seven-bit base opcode to register
      * @param cpu         kernel that provides access to registers and memory
-     * @param subPackages instruction package names relative to {@code coreforge.commands}
-     * @throws IllegalArgumentException if instruction registration finds a conflict or an
+     * @param subPackages instruction package names relative to
+     *                    {@code coreforge.commands}
+     * @throws IllegalArgumentException if instruction registration finds a conflict
+     *                                  or an
      *                                  incompatible constructor
      */
     public BranchTypeFormat(int opcode, KernelCommand<T> cpu, List<String> subPackages) {
