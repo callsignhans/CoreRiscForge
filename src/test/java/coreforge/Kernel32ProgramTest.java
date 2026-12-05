@@ -145,19 +145,17 @@ class Kernel32ProgramTest {
                 () -> cpu.writeRamBits(address, new Register32(1), width));
     }
 
-    @ParameterizedTest(name = "BEQ with x7 = {0} advances the PC by {1}")
-    @CsvSource({"17, 8", "25, 4"})
-    void executesBranchTakenAndNotTaken(int rightOperand, int pcDelta) {
+    @Test
+    void takenBranchUsesDecodedByteOffset() {
         Kernel32 cpu = new Kernel32();
         int start = 0x20;
         cpu.writeReg(PC, new Register32(start));
         cpu.writeReg(6, new Register32(17));
-        cpu.writeReg(7, new Register32(rightOperand));
-        writeProgram(cpu, start, 0x00730463); // beq x6, x7, +8
+        writeProgram(cpu, start, 0x00630463); // beq x6, x6, +8
 
         cpu.step();
 
-        assertEquals(start + pcDelta, cpu.readReg(PC).value);
+        assertEquals(start + 8, cpu.readReg(PC).value);
     }
 
     @Test

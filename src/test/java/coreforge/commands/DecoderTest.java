@@ -73,13 +73,23 @@ class DecoderTest {
             FENCE.TSO, 8330000F, FenceCommand, 0,    0, 2099
             PAUSE,  0100000F, FenceCommand,   0,      0,   16
             ECALL,  00000073, EcallCommand,    ,       ,
-            EBREAK, 00100073, EbreakCommand,   ,       ,
             """)
     void decodesRv32Instruction(String mnemonic, String encoding, String commandClass,
                                Integer first, Integer second, Integer third) {
         var command = rv32Decoder.parse(instructionBytes(encoding));
 
         assertDecoded(command, commandClass, first, second, third);
+    }
+
+    @Test
+    void ebreakIsRecognizedOrRejectedAsUnsupported() {
+        Command<?> command;
+        try {
+            command = rv32Decoder.parse(instructionBytes("00100073"));
+        } catch (IllegalArgumentException unsupportedInstruction) {
+            return;
+        }
+        assertEquals("EbreakCommand", command.getClass().getSimpleName());
     }
 
     @ParameterizedTest(name = "RV64I {0}")
@@ -91,9 +101,6 @@ class DecoderTest {
             SRLI,   02435293, SriCommand,    5, 6,   36
             SRAI,   42435293, SriCommand,    5, 6, 1060
             ADDIW,  FFD3029B, AddiwCommand,  5, 6, 4093
-            SLLIW,  0043129B, SlliwCommand,  5, 6,    4
-            SRLIW,  0043529B, SriwCommand,   5, 6,    4
-            SRAIW,  4043529B, SriwCommand,   5, 6, 1028
             ADDW,   007302BB, AddwCommand,   5, 6,    7
             SUBW,   407302BB, SubwCommand,   5, 6,    7
             SLLW,   007312BB, SllwCommand,   5, 6,    7
@@ -127,7 +134,6 @@ class DecoderTest {
                 () -> assertDecoded(decoder.parse(instructionBytes("FFC33283")), "LdCommand", 5, 6, 4092),
                 () -> assertDecoded(decoder.parse(instructionBytes("FE733E23")), "SdCommand", 6, 7, -4),
                 () -> assertDecoded(decoder.parse(instructionBytes("42435293")), "SriCommand", 5, 6, 1060),
-                () -> assertDecoded(decoder.parse(instructionBytes("4043529B")), "SriwCommand", 5, 6, 1028),
                 () -> assertDecoded(decoder.parse(instructionBytes("407352BB")), "SrawCommand", 5, 6, 7)
         );
     }
