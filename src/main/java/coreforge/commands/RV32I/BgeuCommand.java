@@ -31,9 +31,9 @@ public class BgeuCommand<T extends Register<T>> extends BranchCompareCommand<T> 
   @Override
   public void startAction() {
     this.actionBranchCondition((Register<T> t1, Register<T> t2) -> {
-      var eqZeroOne = t1.compareZero();
-      var eqZeroTwo = t2.compareZero();
-      return (eqZeroOne < eqZeroTwo)
+      var eqZeroOne = t1.getHightBit();
+      var eqZeroTwo = t2.getHightBit();
+      return (eqZeroOne > eqZeroTwo)
           || ((eqZeroOne == eqZeroTwo) && t1.isGreaterRegisterhanOrEqual(t2));
     });
   }
