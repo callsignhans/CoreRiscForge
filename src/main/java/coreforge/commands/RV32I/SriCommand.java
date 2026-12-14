@@ -33,9 +33,9 @@ public class SriCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
   public void startAction() {
     var argumentOneReg = cpu.readReg(argumentOne);
     var argumentTwoReg = argumentOneReg.createFromUnsignImmutable(argumentTwo & 0b11111);
-    if (((argumentTwo >>> 25) & 0b1111111) == 0) {
+    if (((argumentTwo >>> 5) & 0b1111111) == 0) {
       cpu.writeReg(result, argumentOneReg.shiftRightUnsigned(argumentTwoReg).getVal());
-    } else if (((argumentTwo >>> 25) & 0b1111111) == 0b0100000) {
+    } else if (((argumentTwo >>> 5) & 0b1111111) == 0b0100000) {
       cpu.writeReg(result, argumentOneReg.shiftRight(argumentTwoReg).getVal());
     } else {
       throw new IllegalArgumentException();

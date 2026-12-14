@@ -26,7 +26,12 @@ public class JalCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
   }
 
   @Override
-  public void startPrecondition() {}
+  public void startPrecondition() {
+    var resReg = cpu.readReg(result);
+    if (resReg.modulus(resReg.createFromUnsignImmutable(4)).compareZero() != 0) {
+      throw new IllegalArgumentException("Result register must allign to 4");
+    }
+  }
 
   @Override
   public void startAction() {

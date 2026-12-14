@@ -35,6 +35,10 @@ public class JalrCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
     var argumentOneReg = cpu.readReg(argumentOne);
     cpu.writeReg(result, pcReg.add(pcReg.createFromUnsignImmutable(4)).getVal());
     cpu.writeReg(
-        32, argumentOneReg.add(pcReg.createFromSignImmutable(argumentTwo & ~1, 12)).getVal());
+        32,
+        argumentOneReg
+            .add(pcReg.createFromSignImmutable(argumentTwo, 12))
+            .and(pcReg.createFromSignImmutable(~1, 4))
+            .getVal());
   }
 }

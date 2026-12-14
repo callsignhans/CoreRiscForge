@@ -33,7 +33,7 @@ public class SltuCommand<T extends Register<T>> extends SetThanCommand<T> {
     this.actionSetThan((Register<T> t1, Register<T> t2) -> {
       var eqZeroOne = t1.compareZero();
       var eqZeroTwo = t2.compareZero();
-      return (eqZeroOne < eqZeroTwo) || ((eqZeroOne == eqZeroTwo) && t1.isLessRegisterhan(t2));
+      return (eqZeroOne > eqZeroTwo) || ((eqZeroOne == eqZeroTwo) && t1.isLessRegisterhan(t2));
     });
   }
 }

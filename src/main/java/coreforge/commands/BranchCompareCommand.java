@@ -16,9 +16,7 @@ public abstract class BranchCompareCommand<T extends Register<T>> extends ThreeA
     if (funcPredicate.test(argumentOneReg, argumentTwoReg)) {
       cpu.writeReg(
           32,
-          cpu.readReg(32)
-              .add(argumentOneReg.createFromSignImmutable(argumentTwo << 1, 13))
-              .getVal());
+          cpu.readReg(32).add(argumentOneReg.createFromSignImmutable(argumentTwo, 13)).getVal());
     }
   }
 }
