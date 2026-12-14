@@ -33,6 +33,10 @@ public class AddwCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo);
+        var sum = argumentOneReg.add(argumentTwoReg);
+        var wordShift = argumentOneReg.createFromUnsignImmutable(32);
+        cpu.writeReg(result, sum.shiftLeft(wordShift).shiftRight(wordShift).getVal());
     }
 }

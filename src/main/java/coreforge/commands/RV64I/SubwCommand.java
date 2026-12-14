@@ -35,6 +35,10 @@ public class SubwCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo);
+        var wordShift = argumentOneReg.createFromUnsignImmutable(32);
+        var sub = argumentOneReg.subtract(argumentTwoReg).shiftLeft(wordShift).shiftRight(wordShift);
+        cpu.writeReg(result, sub.getVal());
     }
 }

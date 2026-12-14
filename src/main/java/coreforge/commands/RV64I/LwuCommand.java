@@ -34,6 +34,9 @@ public class LwuCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var address = cpu.readReg(argumentOne);
+        address = address.add(address.createFromSignImmutable(argumentTwo, 12)).getVal();
+        var value = ((int) cpu.readRamInt(address));
+        cpu.writeReg(result, address.createFromUnsignImmutable(value).getVal());
     }
 }

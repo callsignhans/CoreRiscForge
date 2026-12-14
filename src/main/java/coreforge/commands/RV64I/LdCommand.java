@@ -34,6 +34,8 @@ public class LdCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
     @Override
     public void startAction() {
-
+        var address = cpu.readReg(argumentOne);
+        address = address.add(address.createFromSignImmutable(argumentTwo, 12)).getVal();
+        cpu.writeReg(result, cpu.readRamBits(address, (byte) 64));
     }
 }
