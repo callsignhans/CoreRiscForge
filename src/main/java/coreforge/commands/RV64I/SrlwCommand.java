@@ -35,6 +35,11 @@ public class SrlwCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
 
     @Override
     public void startAction() {
-
+        var argumentOneReg = cpu.readReg(argumentOne);
+        var argumentTwoReg = cpu.readReg(argumentTwo)
+                .and(argumentOneReg.createFromUnsignImmutable(0b11111));
+        var wordShift = argumentOneReg.createFromUnsignImmutable(32);
+        cpu.writeReg(result, argumentOneReg.shiftLeft(wordShift).shiftRightUnsigned(wordShift)
+                .shiftRightUnsigned(argumentTwoReg).shiftLeft(wordShift).shiftRight(wordShift).getVal());
     }
 }
