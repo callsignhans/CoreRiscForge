@@ -16,6 +16,8 @@ class BranchesTest {
           BGE,  FE735EE3,  8,  8, -4
           BLTU, FE736EE3,  1, -1, -4
           BLTU, FE736EE3, -1,  1,  4
+          BLT,  FE734EE3, -1,  1, -4
+          BLT,  FE734EE3,  1, -1,  4
           BGEU, FE737EE3,  8,  8, -4
           BGEU, FE737EE3, -1,  1, -4
           BGEU, FE737EE3,  1, -1,  4
