@@ -16,6 +16,10 @@ import coreforge.typesFormat.JumpTypeFormat;
  */
 @RiscVCommand(opcode = 0b1101111, type = JumpTypeFormat.class)
 public class JalCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
+
+  Register<T> pcReg;
+  Register<T> resReg;
+
   /**
    * Creates the {@code JAL} command for a kernel.
    *
@@ -27,7 +31,8 @@ public class JalCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
 
   @Override
   public void startPrecondition() {
-    var resReg = cpu.readReg(result);
+    pcReg = cpu.readReg(32);
+    resReg = pcReg.add(pcReg.createFromSignImmutable(argument, 21));
     if (resReg.modulus(resReg.createFromUnsignImmutable(4)).compareZero() != 0) {
       throw new IllegalArgumentException("Result register must allign to 4");
     }
@@ -35,8 +40,7 @@ public class JalCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
 
   @Override
   public void startAction() {
-    var pcReg = cpu.readReg(32);
     cpu.writeReg(result, pcReg.add(pcReg.createFromUnsignImmutable(4)).getVal());
-    cpu.writeReg(32, pcReg.add(pcReg.createFromSignImmutable(argument << 1, 21)).getVal());
+    cpu.writeReg(32, resReg.getVal());
   }
 }

@@ -121,4 +121,9 @@ public class Register32 implements Register<Register32> {
     }
     return 0;
   }
+
+  @Override
+  public byte getHightBit() {
+    return (byte) (value >>> 31);
+  }
 }

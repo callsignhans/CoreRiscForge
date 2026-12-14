@@ -27,14 +27,14 @@ public class SltiuCommand<T extends Register<T>> extends SetThanImmutableCommand
   }
 
   @Override
-  public void startPrecondition() {
+  public void startPrecondition() {}
+
+  @Override
+  public void startAction() {
     this.actionSetThan((Register<T> t1, Register<T> t2) -> {
       var eqZeroOne = t1.compareZero();
       var eqZeroTwo = t2.compareZero();
       return (eqZeroOne > eqZeroTwo) || ((eqZeroOne == eqZeroTwo) && t1.isLessRegisterhan(t2));
     });
   }
-
-  @Override
-  public void startAction() {}
 }
