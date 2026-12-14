@@ -27,7 +27,12 @@ public class SlliCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
   }
 
   @Override
-  public void startPrecondition() {}
+  public void startPrecondition() {
+    var arg = (argumentTwo >>> 5) & 0b1111111;
+    if (arg != 0) {
+      throw new IllegalArgumentException("Invalid shift amount");
+    }
+  }
 
   @Override
   public void startAction() {
