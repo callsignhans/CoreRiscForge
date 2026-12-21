@@ -2,7 +2,7 @@ package coreforge;
 
 import coreforge.commands.*;
 import coreforge.typesFormat.*;
-import java.lang.reflect.InvocationTargetException;
+import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.reflections.Reflections;
@@ -13,6 +13,15 @@ import org.reflections.Reflections;
  * @param <T> register implementation used by the kernel
  */
 public class Decoder<T extends Register<T>> {
+  private static final Map<String, Set<Class<? extends Command>>> packages =
+      new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** Cache discovery only. Mutable command instances belong to one CPU. */
+  public static Set<Class<? extends Command>> discover(String name) {
+    return packages.computeIfAbsent(
+        name, key -> Set.copyOf(new Reflections(key).getSubTypesOf(Command.class)));
+  }
+
   TypeCommandFormat<T>[] parsers = new TypeCommandFormat[128];
 
   /**
@@ -25,40 +34,27 @@ public class Decoder<T extends Register<T>> {
    */
   public Decoder(KernelCommand<T> cpu, List<String> subPackages) {
     for (var pack : subPackages) {
-      var localParsers = new TypeCommandFormat[128];
+
       pack = "coreforge.commands." + pack;
-      Reflections reflections = new Reflections(pack);
+
       var riscVCommands =
-          reflections.getSubTypesOf(Command.class).stream()
+          discover(pack).stream()
               .filter(command -> command.isAnnotationPresent(RiscVCommand.class))
               .map(command -> command.getAnnotation(RiscVCommand.class))
               .collect(Collectors.toSet());
       for (var command : riscVCommands) {
         int commandOpcode = command.opcode() & 0b1111111;
-        if (parsers[commandOpcode] == null || parsers[commandOpcode].getClass() == command.type()) {
+        if (parsers[commandOpcode] != null && parsers[commandOpcode].getClass() == command.type())
+          continue;
+        if (parsers[commandOpcode] == null) {
           try {
             parsers[commandOpcode] =
                 command
                     .type()
                     .getConstructor(int.class, KernelCommand.class, List.class)
                     .newInstance(commandOpcode, cpu, subPackages);
-          } catch (InstantiationException
-              | IllegalAccessException
-              | InvocationTargetException
-              | NoSuchMethodException e) {
-            if (e.getClass() == InvocationTargetException.class) {
-              Throwable originalException = e.getCause();
-              if (originalException instanceof RuntimeException) {
-                throw (RuntimeException) originalException;
-              }
-              if (originalException instanceof Error) {
-                throw (Error) originalException;
-              }
-              throw new RuntimeException(originalException);
-            } else {
-              throw new IllegalArgumentException(
-                  "Class " + command.type().getName() + " haven't correct constructor");
-            }
+          } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("Cannot register " + command, e);
           }
         } else {
           throw new IllegalArgumentException(

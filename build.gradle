@@ -1,5 +1,5 @@
 plugins {
-    id 'java'
+    id 'application'
     id 'jacoco'
 }
 
@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation platform('org.junit:junit-bom:5.12.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     implementation 'org.reflections:reflections:0.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -20,3 +20,33 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+application { mainClass = 'org.Main' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaExec).configureEach { defaultCharacterEncoding = 'UTF-8' }
+tasks.withType(Javadoc).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(Test).configureEach { defaultCharacterEncoding = 'UTF-8' }
+jacocoTestReport {
+    dependsOn test
+    reports { xml.required = true }
+}
+check.dependsOn jacocoTestReport, javadoc
+processResources {
+    from('examples') { include '*.elf' }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn test
+    violationRules {
+        rule {
+            ['LINE', 'BRANCH', 'METHOD'].each { metric ->
+                limit {
+                    counter = metric
+                    value = 'MISSEDCOUNT'
+                    maximum = 0
+                }
+            }
+        }
+    }
+}
+check.dependsOn jacocoTestCoverageVerification

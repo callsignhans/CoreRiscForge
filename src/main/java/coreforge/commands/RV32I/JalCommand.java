@@ -33,14 +33,15 @@ public class JalCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
   public void startPrecondition() {
     pcReg = cpu.readReg(32);
     resReg = pcReg.add(pcReg.createFromSignImmutable(argument, 21));
-    if (resReg.modulus(resReg.createFromUnsignImmutable(4)).compareZero() != 0) {
+    if (resReg.modulus(resReg.createFromUnsignImmutable(cpu.alignment())).compareZero() != 0) {
       throw new IllegalArgumentException("Result register must allign to 4");
     }
   }
 
   @Override
   public void startAction() {
-    cpu.writeReg(result, pcReg.add(pcReg.createFromUnsignImmutable(4)).getVal());
+    cpu.writeReg(
+        result, pcReg.add(pcReg.createFromUnsignImmutable(cpu.instructionSize())).getVal());
     cpu.writeReg(32, resReg.getVal());
   }
 }

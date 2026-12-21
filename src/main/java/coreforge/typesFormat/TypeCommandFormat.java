@@ -4,11 +4,9 @@ import coreforge.KernelCommand;
 import coreforge.Register;
 import coreforge.commands.Command;
 import coreforge.commands.RiscVCommand;
-import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.reflections.Reflections;
 
 /**
  * Maps decoded opcode keys to reusable commands for an instruction format.
@@ -32,12 +30,13 @@ public abstract class TypeCommandFormat<T extends Register<T>> {
     args = new int[getCountArg()];
     Integer maxOpcode = -1 >>> (32 - getCountBitInOpcode());
     for (var pack : subPackages) {
-      Reflections reflections = new Reflections("coreforge.commands." + pack);
+
       var riscVCommands =
-          reflections.getSubTypesOf(Command.class).stream()
+          coreforge.Decoder.discover("coreforge.commands." + pack).stream()
               .filter(command -> command.isAnnotationPresent(RiscVCommand.class))
-              .filter(command ->
-                  (command.getAnnotation(RiscVCommand.class).opcode() & 0b1111111) == opcode)
+              .filter(
+                  command ->
+                      (command.getAnnotation(RiscVCommand.class).opcode() & 0b1111111) == opcode)
               .collect(Collectors.toSet());
       for (var command : riscVCommands) {
         Integer nowOpcode = command.getAnnotation(RiscVCommand.class).opcode();
@@ -57,23 +56,8 @@ public abstract class TypeCommandFormat<T extends Register<T>> {
             || commands.get(nowOpcode).getClass().getPackage() != command.getPackage()) {
           try {
             commands.put(nowOpcode, command.getConstructor(KernelCommand.class).newInstance(cpu));
-          } catch (InstantiationException
-              | IllegalAccessException
-              | InvocationTargetException
-              | NoSuchMethodException e) {
-            if (e.getClass() == InvocationTargetException.class) {
-              Throwable originalException = e.getCause();
-              if (originalException instanceof RuntimeException) {
-                throw (RuntimeException) originalException;
-              }
-              if (originalException instanceof Error) {
-                throw (Error) originalException;
-              }
-              throw new RuntimeException(originalException);
-            } else {
-              throw new IllegalArgumentException(
-                  "Class " + command.getName() + " haven't correct constructor, package " + pack);
-            }
+          } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("Cannot register " + command, e);
           }
         } else {
           throw new IllegalArgumentException(

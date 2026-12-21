@@ -32,7 +32,7 @@ public class SrlCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
   public void startAction() {
     var argumentOneReg = cpu.readReg(argumentOne);
     var argumentTwoReg =
-        cpu.readReg(argumentTwo).and(argumentOneReg.createFromUnsignImmutable(0b11111));
+        cpu.readReg(argumentTwo).and(argumentOneReg.createFromUnsignImmutable(cpu.xlen() - 1));
     cpu.writeReg(result, argumentOneReg.shiftRightUnsigned(argumentTwoReg).getVal());
   }
 }

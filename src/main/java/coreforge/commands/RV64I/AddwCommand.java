@@ -17,26 +17,24 @@ import coreforge.typesFormat.RegisterTypeFormat;
 @RiscVCommand(opcode = 0b00000000000111011, type = RegisterTypeFormat.class)
 public class AddwCommand<T extends Register<T>> extends ThreeArgumentCommand<T> {
 
-    /**
-     * Creates the {@code ADDW} command for a kernel.
-     *
-     * @param cpu kernel that provides access to registers and memory
-     */
-    public AddwCommand(KernelCommand<T> cpu) {
-        super(cpu);
-    }
+  /**
+   * Creates the {@code ADDW} command for a kernel.
+   *
+   * @param cpu kernel that provides access to registers and memory
+   */
+  public AddwCommand(KernelCommand<T> cpu) {
+    super(cpu);
+  }
 
-    @Override
-    public void startPrecondition() {
+  @Override
+  public void startPrecondition() {}
 
-    }
-
-    @Override
-    public void startAction() {
-        var argumentOneReg = cpu.readReg(argumentOne);
-        var argumentTwoReg = cpu.readReg(argumentTwo);
-        var sum = argumentOneReg.add(argumentTwoReg);
-        var wordShift = argumentOneReg.createFromUnsignImmutable(32);
-        cpu.writeReg(result, sum.shiftLeft(wordShift).shiftRight(wordShift).getVal());
-    }
+  @Override
+  public void startAction() {
+    var argumentOneReg = cpu.readReg(argumentOne);
+    var argumentTwoReg = cpu.readReg(argumentTwo);
+    var sum = argumentOneReg.add(argumentTwoReg);
+    var wordShift = argumentOneReg.createFromUnsignImmutable(cpu.xlen() == 128 ? 96 : 32);
+    cpu.writeReg(result, sum.shiftLeft(wordShift).shiftRight(wordShift).getVal());
+  }
 }

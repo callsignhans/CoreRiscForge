@@ -14,6 +14,8 @@ public abstract class BranchCompareCommand<T extends Register<T>> extends ThreeA
     var argumentOneReg = cpu.readReg(result);
     var argumentTwoReg = cpu.readReg(argumentOne);
     if (funcPredicate.test(argumentOneReg, argumentTwoReg)) {
+      if ((argumentTwo & (cpu.alignment() - 1)) != 0)
+        throw new IllegalArgumentException("Misaligned branch");
       cpu.writeReg(
           32,
           cpu.readReg(32).add(argumentOneReg.createFromSignImmutable(argumentTwo, 13)).getVal());

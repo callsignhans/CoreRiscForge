@@ -31,6 +31,6 @@ public class AuipcCommand<T extends Register<T>> extends TwoArgumentCommand<T> {
   @Override
   public void startAction() {
     var pcReg = cpu.readReg(32);
-    cpu.writeReg(result, pcReg.add(pcReg.createFromUnsignImmutable(argument << 12)).getVal());
+    cpu.writeReg(result, pcReg.add(pcReg.createFromSignImmutable(argument << 12, 32)).getVal());
   }
 }

@@ -27,13 +27,19 @@ public class JalrCommand<T extends Register<T>> extends ThreeArgumentCommand<T> 
   }
 
   @Override
-  public void startPrecondition() {}
+  public void startPrecondition() {
+    var base = cpu.readReg(argumentOne);
+    var target = base.add(base.createFromSignImmutable(argumentTwo, 12));
+    if (target.and(base.createFromUnsignImmutable(cpu.alignment() - 2)).compareZero() != 0)
+      throw new IllegalArgumentException("Misaligned JALR");
+  }
 
   @Override
   public void startAction() {
     var pcReg = cpu.readReg(32);
     var argumentOneReg = cpu.readReg(argumentOne);
-    cpu.writeReg(result, pcReg.add(pcReg.createFromUnsignImmutable(4)).getVal());
+    cpu.writeReg(
+        result, pcReg.add(pcReg.createFromUnsignImmutable(cpu.instructionSize())).getVal());
     cpu.writeReg(
         32,
         argumentOneReg
