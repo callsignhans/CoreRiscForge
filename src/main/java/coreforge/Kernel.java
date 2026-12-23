@@ -17,7 +17,17 @@ public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> 
   private final Function<T, BigInteger> bits;
   private final List<T> regs;
   private final Map<BigInteger, byte[]> pages = new HashMap<>();
+  /** Optional memory-mapped I/O handler attached outside guest RAM. */
+  public interface Mmio {
+    boolean handles(long address);
+
+    long read(long address, int bytes);
+
+    void write(long address, int bytes, long value);
+  }
+
   private final Decoder<T> decoder;
+  private Mmio mmio;
   private int size = 4;
   private boolean jumped;
   private BigInteger reservation;
@@ -112,6 +122,10 @@ public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> 
     return retired;
   }
 
+  public void setMmio(Mmio mmio) {
+    this.mmio = mmio;
+  }
+
   void check(BigInteger a, int bytes) {
     if (a.signum() < 0 || a.add(valueOf(bytes - 1)).compareTo(limit) > 0)
       throw new IllegalArgumentException("Address outside RV" + width);
@@ -121,6 +135,8 @@ public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> 
   public BigInteger load(BigInteger a, int bytes) {
     if (bytes < 1 || bytes > 16) throw new IllegalArgumentException("Bad transfer size");
     check(a, bytes);
+    if (mmio != null && a.bitLength() <= 64 && mmio.handles(a.longValue()))
+      return valueOf(mmio.read(a.longValue(), bytes)).and(mask(bytes * 8));
     byte[] data = new byte[bytes];
     for (int i = bytes - 1; i >= 0; i--, a = a.add(ONE)) {
       byte[] page = pages.get(a.shiftRight(12));
@@ -134,10 +150,30 @@ public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> 
     if (bytes < 1 || bytes > 16) throw new IllegalArgumentException("Bad transfer size");
     check(a, bytes);
     reservation = null;
+    if (mmio != null && a.bitLength() <= 64 && mmio.handles(a.longValue())) {
+      mmio.write(a.longValue(), bytes, v.longValue());
+      return;
+    }
     for (int i = 0; i < bytes; i++, a = a.add(ONE), v = v.shiftRight(8)) {
       pages.computeIfAbsent(a.shiftRight(12), k -> new byte[4096])[a.intValue() & 4095] =
           v.byteValue();
     }
+  }
+
+  // Pages stay attached for the lifetime of this hart. Batch execution caches their identities.
+  byte[] page(BigInteger index) {
+    return pages.computeIfAbsent(index, ignored -> new byte[4096]);
+  }
+
+  void finishBatch(long[] registers, long pc, int count) {
+    for (int i = 1; i < 32; i++) set(i, valueOf(registers[i]));
+    set(32, valueOf(pc));
+    size = 4;
+    retired += count;
+  }
+
+  void invalidateReservation() {
+    reservation = null;
   }
 
   void reserve(BigInteger a, int bytes) {

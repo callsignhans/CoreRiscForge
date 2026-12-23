@@ -18,10 +18,10 @@ public final class Program {
   private static void copy(Kernel<?> k, BigInteger address, byte[] image, int offset, int size) {
     k.check(address, size);
     for (int i = 0; i < size; ) {
-      int n = Math.min(16, size - i);
-      byte[] block = new byte[n];
-      for (int j = 0; j < n; j++) block[n - 1 - j] = image[offset + i + j];
-      k.store(address.add(valueOf(i)), n, new BigInteger(1, block));
+      var a = address.add(valueOf(i));
+      int start = a.intValue() & 4095;
+      int n = Math.min(4096 - start, size - i);
+      System.arraycopy(image, offset + i, k.page(a.shiftRight(12)), start, n);
       i += n;
     }
   }

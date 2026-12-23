@@ -1,0 +1,36 @@
+digraph UML {
+  graph [rankdir=TB, bgcolor="#f8fafc", pad=0.3, nodesep=0.8, ranksep=1.0,
+    label="CoreRiscForge — UML class overview (selected members)", labelloc=t, fontsize=20, fontname="Helvetica"];
+  node [shape=record, fontname="Helvetica", fontsize=12, color="#94a3b8", margin=0.16, style=filled, fillcolor="#edf4ff"];
+  edge [fontname="Helvetica", fontsize=11, color="#64748b", fontcolor="#334155"];
+  Main [fillcolor="#dbeafe", label="org.Main|+ main(String[]): void"];
+  Decoder [label="Decoder|~ parsers: TypeCommandFormat[128]|+ parse(byte[]): Command"];
+  Format [fillcolor="#ede9fe", label="«abstract» TypeCommandFormat\<T\>|~ args: int[]\l~ commands: HashMap\<Integer, Command\<?\>\>\l|+ decode(byte[]): Command\l# getOpcodeFromCommand(byte[]): int\l# getCountArg(): int\l# getArgs(int[], byte[]): void\l"];
+  RegisterFormat [label="RegisterTypeFormat\<T\>|Parsing hook implementations"];
+  OtherFormats [label="«group: 5 subclasses»|ImmediateTypeFormat\lStoreTypeFormat\lBranchTypeFormat\lUpperImmediateTypeFormat\lJumpTypeFormat\l|Unfinished"];
+  Command [fillcolor="#ccfbf1", label="«abstract» Command\<T\>|# cpu: KernelCommand\<T\>\l# levelPrivilege: int\l|+ setValue(int[]): void\l+ startPrecondition(): void\l+ startAction(): void\l"];
+  Concrete [label="«group: concrete commands»|coreforge.commands.RV32I\lcoreforge.commands.RV64I\l|See classes.puml for all subclasses"];
+  Kernel [fillcolor="#fef3c7", label="«interface» KernelCommand\<T\>|+ readReg(int): T\l+ writeReg(int, T): void\l+ readRamByte/Short/Int/Long(...)\l+ writeRamByte/Short/Int/Long(...)\l"];
+  Kernel32 [label="Kernel32|~ regs: List\<Register32\>|RAM methods are stubs"];
+  Register [label="«interface» Register\<T\>|+ getVal(): T\lArithmetic, bitwise, comparison methods\l"];
+  Register32 [label="Register32|~ value: int|+ getVal(): Register32\lMost operations return null\l"];
+  Console [label="Console\<T\>|~ currentKernel: KernelCommand\<?\>|~ dump_regs(): void\l~ dump_ram(...): Stream\<?\>\l"];
+  Annotation [label="«annotation» RiscVCommand|opcode(): int\ltype(): Class\<? extends TypeCommandFormat\>\l"];
+  Debug [label="«interface» KernelDebug|Empty; unused"];
+  Main -> Decoder [style=dashed, label="creates"];
+  Main -> Kernel32 [style=dashed, label="creates"];
+  Main -> Command [style=dashed, label="executes"];
+  Decoder -> Format [dir=both, arrowtail=diamond, arrowhead=none, label="parsers 0..128"];
+  Format -> Command [label="commands 0..*", arrowhead=vee];
+  RegisterFormat -> Format [arrowhead=empty];
+  OtherFormats -> Format [arrowhead=empty];
+  Concrete -> Command [arrowhead=empty];
+  Command -> Kernel [label="cpu", arrowhead=vee];
+  Console -> Kernel [label="currentKernel", arrowhead=vee];
+  Kernel32 -> Kernel [style=dashed, arrowhead=empty];
+  Kernel32 -> Register32 [dir=both, arrowtail=odiamond, arrowhead=none, label="regs 32"];
+  Register32 -> Register [style=dashed, arrowhead=empty, label="T = Register32"];
+  Decoder -> Annotation [style=dashed, label="reads"];
+  Format -> Annotation [style=dashed, label="reads"];
+  Annotation -> Format [style=dashed, label="type()"];
+}

@@ -1,0 +1,23 @@
+digraph Architecture {
+ graph [rankdir=TB, bgcolor="#f8fafc", pad=0.5, nodesep=0.6, ranksep=0.65, splines=polyline, fontname="Helvetica", label="CoreRiscForge  /  Architecture
+Source-level relationships • unfinished emulator", labelloc=t, fontsize=24, fontcolor="#0f172a"];
+ node [shape=plain, fontname="Helvetica"];
+ edge [fontname="Helvetica", fontsize=11, color="#64748b", fontcolor="#334155", arrowsize=0.8];
+ main [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#dbeafe"><FONT POINT-SIZE="10">APPLICATION</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>Main</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">Creates Kernel32 and Decoder<br/>Selects RV32I; supplies four-byte instructions</FONT></TD></TR></TABLE>>];
+ decoder [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#ede9fe"><FONT POINT-SIZE="10">DECODE</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>Decoder</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">128 opcode-indexed parser slots<br/>parse(byte[]): Command</FONT></TD></TR></TABLE>>];
+ format [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#ede9fe"><FONT POINT-SIZE="10">DECODE</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>TypeCommandFormat&lt;T&gt;</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">Extracts arguments; caches commands<br/>decode(byte[]): Command</FONT></TD></TR></TABLE>>];
+ command [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#ccfbf1"><FONT POINT-SIZE="10">EXECUTE</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>Command&lt;T&gt;</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">setValue() · startPrecondition() · startAction()<br/>RV32I and RV64I subclasses</FONT></TD></TR></TABLE>>];
+ kernel [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#fef3c7"><FONT POINT-SIZE="10">STATE INTERFACE</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>KernelCommand&lt;T&gt;</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">Register access and RAM access</FONT></TD></TR></TABLE>>];
+ kernel32 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="12" BGCOLOR="white"><TR><TD ALIGN="LEFT" BGCOLOR="#fef3c7"><FONT POINT-SIZE="10">STATE IMPLEMENTATION</FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="18"><B>Kernel32</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12">32 Register32 entries<br/>RAM methods remain stubs</FONT></TD></TR></TABLE>>];
+ main -> decoder [label="1   parse(bytes)"];
+ decoder -> format [label="2   select parser using low 7 opcode bits"];
+ format -> command [label="3   setValue(args); return cached command"];
+ main -> command [label="4   call precondition, then action", color="#0f766e", fontcolor="#0f766e"];
+ command -> kernel [label="5   instruction reads / writes cpu"];
+ kernel32 -> kernel [label="implements", style=dashed, arrowhead=empty];
+ {rank=same; kernel; kernel32;}
+ discovery [shape=box, style="rounded,filled", fillcolor="#f1f5f9", color="#cbd5e1", margin=0.2, label="CONSTRUCTION / DISCOVERY\nReflections reads @RiscVCommand(opcode, type)\nDecoder scans selected packages\nTypeCommandFormat scans all commands"];
+ discovery -> decoder [style=dashed, label="creates format instances", constraint=false];
+ discovery -> format [style=dashed, label="creates command instances", constraint=false];
+ {rank=same; discovery; format;}
+}

@@ -35,5 +35,7 @@ class RegistrationTest {
         () -> new ImmediateTypeFormat<>(19, k, List.of("RV32I", "RV32I")));
     assertThrows(
         IllegalArgumentException.class, () -> new Decoder<>(k, List.of("RV32I", "conflict")));
+    assertThrows(
+        IllegalArgumentException.class, () -> new Decoder<>(k, List.of("conflict", "RV32I")));
   }
 }

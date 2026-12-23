@@ -5,6 +5,7 @@ import java.awt.*;
 import java.io.*;
 import java.math.BigInteger;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
@@ -27,7 +28,10 @@ final class Debugger extends JPanel {
   private final JFileChooser chooser;
   private byte[] image;
   private String name;
+  private long lastPc;
   Kernel<?> cpu;
+  DoomDemo session;
+  DoomCheatSheet cheatSheet;
   final Timer timer = new Timer(35, e -> advance(500));
 
   Debugger(JFileChooser chooser) {
@@ -43,20 +47,17 @@ final class Debugger extends JPanel {
     config.add(base);
     for (int i = 0; i < 6; i++)
       config.add(flags[i] = new JCheckBox("MAFDBC".substring(i, i + 1), true));
-    button(config, "Open ELF / BIN", this::open);
-    button(config, "Demo", this::demo);
-    button(config, "Reset / Apply", () -> install(name, image));
+    button(config, "Open ELF / BIN", () -> { stopSession(); open(); });
+    button(config, "Doom", this::doom);
+    button(config, "Reset / Apply", () -> { stopSession(); install(name, image); });
     top.add(config);
     JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
     button(controls, "Step", () -> advance(1));
-    button(controls, "Run", timer::start);
-    button(
-        controls,
-        "Pause",
-        () -> {
-          timer.stop();
-          refresh();
-        });
+    button(controls, "Run", () -> {
+      if (session != null && session.isOpen()) session.resume();
+      else timer.start();
+    });
+    button(controls, "Pause", this::refresh);
     pc.setFont(MONO.deriveFont(Font.BOLD));
     pc.setForeground(INK);
     controls.add(pc);
@@ -71,14 +72,14 @@ final class Debugger extends JPanel {
     var search = new JPanel(new FlowLayout(FlowLayout.LEFT));
     search.add(new JLabel("Memory 0x"));
     search.add(address);
-    button(search, "View", this::showMemory);
-    button(
-        search,
-        "PC",
-        () -> {
-          address.setText(cpu.x(32).toString(16));
-          showMemory();
-        });
+    button(search, "View", this::showMemory, false);
+    button(search, "PC", () -> {
+      BigInteger current = session != null && session.isRunning()
+          ? unsigned64(lastPc)
+          : cpu.x(32);
+      address.setText(current.toString(16));
+      showMemory();
+    }, false);
     address.addActionListener(e -> showMemory());
     right.add(search, BorderLayout.NORTH);
     memory.setEditable(false);
@@ -111,13 +112,126 @@ final class Debugger extends JPanel {
   }
 
   private void button(JPanel panel, String label, Runnable task) {
+    button(panel, label, task, true);
+  }
+
+  private void button(JPanel panel, String label, Runnable task, boolean halt) {
     var button = new JButton(label);
-    button.addActionListener(
-        e -> {
-          timer.stop();
-          task.run();
-        });
+    button.addActionListener(e -> {
+      if (halt) {
+        timer.stop();
+        if (session != null && !"Run".equals(label)) session.pause();
+      }
+      task.run();
+    });
     panel.add(button);
+  }
+
+  private static BigInteger unsigned64(long value) {
+    BigInteger out = BigInteger.valueOf(value);
+    return value < 0 ? out.add(BigInteger.ONE.shiftLeft(64)) : out;
+  }
+
+  Path doomPath = Path.of(System.getProperty("user.home"), "Downloads", "doom-rv64-baremetal.elf");
+
+  void closeCheatSheet() {
+    if (cheatSheet != null) {
+      cheatSheet.dispose();
+      cheatSheet = null;
+    }
+  }
+
+  void stopSession() {
+    closeCheatSheet();
+    if (session != null) {
+      var active = session;
+      session = null;
+      active.close();
+    }
+  }
+
+  private void doom() {
+    stopSession();
+    if (!Files.isRegularFile(doomPath)) {
+      if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+      doomPath = chooser.getSelectedFile().toPath();
+    }
+    try {
+      byte[] data = Files.readAllBytes(doomPath);
+      flags[0].setSelected(true);
+      for (int i = 1; i < 6; i++) flags[i].setSelected(false);
+      base.setText("0");
+      address.setText("10000000");
+      install(doomPath.getFileName().toString(), data);
+      if (!(cpu instanceof Kernel64 k64)) {
+        status.setText("Load failed • Expected RV64 Doom ELF");
+        return;
+      }
+      var active = DoomDemo.launch(
+          k64,
+          DoomStorage.defaultRoot(),
+          true,
+          snapshot -> SwingUtilities.invokeLater(() -> applySnapshot(snapshot)),
+          () -> SwingUtilities.invokeLater(() -> {
+            if (session != null && !session.isOpen()) {
+              closeCheatSheet();
+              session = null;
+              refresh();
+            }
+          }));
+      var sheet = new DoomCheatSheet(active, hex -> {
+        address.setText(hex);
+        showMemory();
+      });
+      active.setOnTick(sheet::tick);
+      active.setCheatSheet(sheet);
+      active.watch(hex(address));
+      session = active;
+      sheet.setLocation(active.window.getX() + active.window.getWidth() + 12, active.window.getY());
+      sheet.setVisible(true);
+      cheatSheet = sheet;
+    } catch (IOException ex) {
+      status.setText("Load failed • " + ex.getMessage());
+    }
+  }
+
+  void applySnapshot(DoomDemo.Snapshot s) {
+    if (session == null || !session.isRunning()) return;
+    lastPc = s.pc();
+    BigInteger current = unsigned64(s.pc());
+    String next = current.add(BigInteger.valueOf(3)).bitLength() > 64
+        ? "—"
+        : String.format("%08x", s.nextWord());
+    pc.setText(
+        " PC 0x" + current.toString(16) + "   Next 4B " + next + "   FCSR "
+            + String.format("%02x", s.fcsr()) + "   Steps " + s.retired());
+    status.setText(name + "    RV64I" + cpu.extensions() + "    " + s.status());
+    for (int i = 0; i < 32; i++) {
+      long v = s.regs()[i];
+      integers.setValueAt("x" + i + " " + ABI[i], i, 0);
+      integers.setValueAt(String.format("%016x", v), i, 1);
+      integers.setValueAt(v, i, 2);
+      long bits = s.floating()[i];
+      floating.setValueAt("f" + i, i, 0);
+      floating.setValueAt(String.format("%016x", bits), i, 1);
+      floating.setValueAt(
+          bits >>> 32 == 0xffffffffL
+              ? Float.intBitsToFloat((int) bits)
+              : Double.longBitsToDouble(bits),
+          i,
+          2);
+    }
+    var out = new StringBuilder("Address      +0 +1 +2 +3  +4 +5 +6 +7\n\n");
+    BigInteger a = s.memBase();
+    byte[] bytes = s.memBytes();
+    for (int row = 0, idx = 0; row < 20 && a.bitLength() <= 64; row++) {
+      out.append(String.format("%08x     ", a));
+      for (int i = 0; i < 8 && a.bitLength() <= 64; i++, a = a.add(BigInteger.ONE), idx++)
+        out.append(String.format(i == 4 ? " %02x " : "%02x ", bytes[idx] & 255));
+      out.append("\n");
+    }
+    memory.setText(out.toString());
+    memory.setCaretPosition(0);
   }
 
   private void demo() {
@@ -222,6 +336,10 @@ final class Debugger extends JPanel {
   private void showMemory() {
     try {
       var a = hex(address);
+      if (session != null) {
+        session.watch(a);
+        if (session.isRunning()) return;
+      }
       var out = new StringBuilder("Address      +0 +1 +2 +3  +4 +5 +6 +7\n\n");
       for (int row = 0; row < 20 && a.bitLength() <= cpu.xlen(); row++) {
         out.append(String.format("%08x     ", a));

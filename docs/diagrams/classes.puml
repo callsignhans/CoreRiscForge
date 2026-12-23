@@ -1,0 +1,228 @@
+@startuml classes-detailed
+ title CoreRiscForge — class overview
+ left to right direction
+ skinparam classAttributeIconSize 0
+ hide empty members
+ class "org.Main" as Main {
+   +{static} main(args: String[]): void
+ }
+ package coreforge {
+   interface "Register<T>" as Register {
+     +getVal(): T
+     +add(other: Register<T>): Register<T>
+     +compareTo(other: Register<T>): int
+   }
+   class Register32 {
+     ~value: int
+     +getVal(): Register32
+   }
+   interface "KernelCommand<T extends Register<T>>" as KernelCommand {
+     +readReg(num: int): T
+     +writeReg(num: int, val: T): void
+     +readRamByte(num: int): byte
+     +readRamShort(num: int): short
+     +readRamInt(num: int): int
+     +readRamLong(num: int): long
+     +writeRamByte(num: int, val: byte): void
+     +writeRamShort(num: int, val: short): void
+     +writeRamInt(num: int, val: int): void
+     +writeRamLong(num: int, val: long): void
+   }
+   class Kernel32 {
+     ~regs: List<Register32>
+   }
+   class Decoder {
+     ~parsers: TypeCommandFormat[128]
+     +Decoder(cpu: KernelCommand, subPackages: List<String>)
+     +parse(command: byte[]): Command
+   }
+   class "Console<T extends KernelCommand<?>>" as Console {
+     ~currentKernel: KernelCommand<?>
+     ~dump_regs(): void
+     ~dump_ram(startAddress: Integer, size: Integer, format: String): Stream<?>
+   }
+   interface KernelDebug
+ }
+ package coreforge.commands {
+   abstract class "Command<T extends Register<T>>" as Command {
+     #cpu: KernelCommand<T>
+     #levelPrivilege: int
+     +{abstract} setValue(data: int[]): void
+     +{abstract} startPrecondition(): void
+     +{abstract} startAction(): void
+   }
+   annotation RiscVCommand {
+     opcode(): int
+     type(): Class<? extends TypeCommandFormat>
+   }
+ }
+ package coreforge.typesFormat {
+   abstract class "TypeCommandFormat<T extends Register<T>>" as TypeCommandFormat {
+     ~args: int[]
+     ~commands: HashMap<Integer, Command<?>>
+     +TypeCommandFormat(opcode: int, cpu: KernelCommand<T>)
+     +decode(command: byte[]): Command
+     #{abstract} getOpcodeFromCommand(command: byte[]): int
+     #{abstract} getCountArg(): int
+     #{abstract} getArgs(outputArray: int[], command: byte[]): void
+   }
+   class RegisterTypeFormat
+   class ImmediateTypeFormat
+   class StoreTypeFormat
+   class BranchTypeFormat
+   class UpperImmediateTypeFormat
+   class JumpTypeFormat
+ }
+ Register32 ..|> Register : T = Register32
+ Kernel32 ..|> KernelCommand : T = Register32
+ Kernel32 "1" o-- "32" Register32 : regs
+ Console --> KernelCommand : currentKernel
+ Command --> KernelCommand : cpu
+ Decoder "1" *-- "0..128" TypeCommandFormat : parsers
+ TypeCommandFormat "1" --> "0..*" Command : commands (cached instances)
+ Decoder ..> KernelCommand : constructor parameter
+ Decoder ..> RiscVCommand : discovers metadata
+ TypeCommandFormat ..> RiscVCommand : discovers commands
+ RiscVCommand ..> TypeCommandFormat : type()
+ Main ..> Kernel32 : creates
+ Main ..> Decoder : creates
+ Main ..> Command : executes
+ RegisterTypeFormat --|> TypeCommandFormat
+ ImmediateTypeFormat --|> TypeCommandFormat
+ StoreTypeFormat --|> TypeCommandFormat
+ BranchTypeFormat --|> TypeCommandFormat
+ UpperImmediateTypeFormat --|> TypeCommandFormat
+ JumpTypeFormat --|> TypeCommandFormat
+ package coreforge.commands.RV32I {
+   class "AddCommand<T>" as RV32I_AddCommand
+   class "AddiCommand<T>" as RV32I_AddiCommand
+   class "AndCommand<T>" as RV32I_AndCommand
+   class "AndiCommand<T>" as RV32I_AndiCommand
+   class "AuipcCommand<T>" as RV32I_AuipcCommand
+   class "BeqCommand<T>" as RV32I_BeqCommand
+   class "BgeCommand<T>" as RV32I_BgeCommand
+   class "BgeuCommand<T>" as RV32I_BgeuCommand
+   class "BltCommand<T>" as RV32I_BltCommand
+   class "BltuCommand<T>" as RV32I_BltuCommand
+   class "BneCommand<T>" as RV32I_BneCommand
+   class "EbreakCommand<T>" as RV32I_EbreakCommand
+   class "EcallCommand<T>" as RV32I_EcallCommand
+   class "FenceCommand<T>" as RV32I_FenceCommand
+   class "FenceTsoCommand<T>" as RV32I_FenceTsoCommand
+   class "JalCommand<T>" as RV32I_JalCommand
+   class "JalrCommand<T>" as RV32I_JalrCommand
+   class "LbCommand<T>" as RV32I_LbCommand
+   class "LbuCommand<T>" as RV32I_LbuCommand
+   class "LhCommand<T>" as RV32I_LhCommand
+   class "LhuCommand<T>" as RV32I_LhuCommand
+   class "LuiCommand<T>" as RV32I_LuiCommand
+   class "LwCommand<T>" as RV32I_LwCommand
+   class "OrCommand<T>" as RV32I_OrCommand
+   class "OriCommand<T>" as RV32I_OriCommand
+   class "PauseCommand<T>" as RV32I_PauseCommand
+   class "SbCommand<T>" as RV32I_SbCommand
+   class "ShCommand<T>" as RV32I_ShCommand
+   class "SllCommand<T>" as RV32I_SllCommand
+   class "SlliCommand<T>" as RV32I_SlliCommand
+   class "SltCommand<T>" as RV32I_SltCommand
+   class "SltiCommand<T>" as RV32I_SltiCommand
+   class "SltiuCommand<T>" as RV32I_SltiuCommand
+   class "SltuCommand<T>" as RV32I_SltuCommand
+   class "SraCommand<T>" as RV32I_SraCommand
+   class "SraiCommand<T>" as RV32I_SraiCommand
+   class "SrlCommand<T>" as RV32I_SrlCommand
+   class "SrliCommand<T>" as RV32I_SrliCommand
+   class "SubCommand<T>" as RV32I_SubCommand
+   class "SwCommand<T>" as RV32I_SwCommand
+   class "XorCommand<T>" as RV32I_XorCommand
+   class "XoriCommand<T>" as RV32I_XoriCommand
+ }
+ RV32I_AddCommand --|> Command
+ RV32I_AddiCommand --|> Command
+ RV32I_AndCommand --|> Command
+ RV32I_AndiCommand --|> Command
+ RV32I_AuipcCommand --|> Command
+ RV32I_BeqCommand --|> Command
+ RV32I_BgeCommand --|> Command
+ RV32I_BgeuCommand --|> Command
+ RV32I_BltCommand --|> Command
+ RV32I_BltuCommand --|> Command
+ RV32I_BneCommand --|> Command
+ RV32I_EbreakCommand --|> Command
+ RV32I_EcallCommand --|> Command
+ RV32I_FenceCommand --|> Command
+ RV32I_FenceTsoCommand --|> Command
+ RV32I_JalCommand --|> Command
+ RV32I_JalrCommand --|> Command
+ RV32I_LbCommand --|> Command
+ RV32I_LbuCommand --|> Command
+ RV32I_LhCommand --|> Command
+ RV32I_LhuCommand --|> Command
+ RV32I_LuiCommand --|> Command
+ RV32I_LwCommand --|> Command
+ RV32I_OrCommand --|> Command
+ RV32I_OriCommand --|> Command
+ RV32I_PauseCommand --|> Command
+ RV32I_SbCommand --|> Command
+ RV32I_ShCommand --|> Command
+ RV32I_SllCommand --|> Command
+ RV32I_SlliCommand --|> Command
+ RV32I_SltCommand --|> Command
+ RV32I_SltiCommand --|> Command
+ RV32I_SltiuCommand --|> Command
+ RV32I_SltuCommand --|> Command
+ RV32I_SraCommand --|> Command
+ RV32I_SraiCommand --|> Command
+ RV32I_SrlCommand --|> Command
+ RV32I_SrliCommand --|> Command
+ RV32I_SubCommand --|> Command
+ RV32I_SwCommand --|> Command
+ RV32I_XorCommand --|> Command
+ RV32I_XoriCommand --|> Command
+ package coreforge.commands.RV64I {
+   class "AddiwCommand<T>" as RV64I_AddiwCommand
+   class "AddwCommand<T>" as RV64I_AddwCommand
+   class "LdCommand<T>" as RV64I_LdCommand
+   class "LwuCommand<T>" as RV64I_LwuCommand
+   class "SdCommand<T>" as RV64I_SdCommand
+   class "SlliCommand<T>" as RV64I_SlliCommand
+   class "SlliwCommand<T>" as RV64I_SlliwCommand
+   class "SllwCommand<T>" as RV64I_SllwCommand
+   class "SraiCommand<T>" as RV64I_SraiCommand
+   class "SraiwCommand<T>" as RV64I_SraiwCommand
+   class "SrawCommand<T>" as RV64I_SrawCommand
+   class "SrliCommand<T>" as RV64I_SrliCommand
+   class "SrliwCommand<T>" as RV64I_SrliwCommand
+   class "SrlwCommand<T>" as RV64I_SrlwCommand
+   class "SubwCommand<T>" as RV64I_SubwCommand
+ }
+ RV64I_AddiwCommand --|> Command
+ RV64I_AddwCommand --|> Command
+ RV64I_LdCommand --|> Command
+ RV64I_LwuCommand --|> Command
+ RV64I_SdCommand --|> Command
+ RV64I_SlliCommand --|> Command
+ RV64I_SlliwCommand --|> Command
+ RV64I_SllwCommand --|> Command
+ RV64I_SraiCommand --|> Command
+ RV64I_SraiwCommand --|> Command
+ RV64I_SrawCommand --|> Command
+ RV64I_SrliCommand --|> Command
+ RV64I_SrliwCommand --|> Command
+ RV64I_SrlwCommand --|> Command
+ RV64I_SubwCommand --|> Command
+ note bottom of Register32
+   add() is implemented; compareTo() returns zero.
+   Most other operations return null.
+ end note
+ note bottom of Kernel32
+   RAM reads return zero; writes are empty.
+ end note
+ note bottom of TypeCommandFormat
+   Only RegisterTypeFormat implements parsing hooks.
+   Other format subclasses are unfinished.
+ end note
+ note bottom of KernelDebug
+   Empty interface; no implementations.
+ end note
+ @enduml
