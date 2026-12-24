@@ -175,7 +175,7 @@ class DoomDemoTest {
     holder[0].pause();
     holder[0].close();
 
-    // RuntimeException inside play updates title with Stopped.
+    // RuntimeException inside play updates title with Stopped (both null and non-null snapshot).
     var badCpu = new Kernel64();
     badCpu.set(32, BigInteger.ONE);
     SwingUtilities.invokeAndWait(() ->
@@ -185,5 +185,42 @@ class DoomDemoTest {
       assertTrue(holder[0].window.getTitle().contains("Stopped"));
       holder[0].window.dispose();
     });
+    var badStatus = new AtomicReference<>("");
+    var badCpu2 = new Kernel64();
+    badCpu2.set(32, BigInteger.ONE);
+    SwingUtilities.invokeAndWait(() ->
+        holder[0] = new DoomDemo(badCpu2, temp, false, s -> badStatus.set(s.status()), null));
+    holder[0].play();
+    assertTrue(badStatus.get().contains("Stopped"));
+    SwingUtilities.invokeAndWait(holder[0].window::dispose);
+
+    // Console log tail on EBREAK (single-line, multi-line, and full 64 KiB buffer).
+    var errCpu = (Kernel64) coreforge.Program.load(
+        new byte[] {0x73, 0, 0x10, 0}, 64, "M", BigInteger.ZERO);
+    byte[] logMsg = "boot ok\n[baremetal] I_Error: boom\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    for (int i = 0; i < logMsg.length; i++)
+      errCpu.store(DoomDemo.CONSOLE.add(BigInteger.valueOf(i)), 1, BigInteger.valueOf(logMsg[i] & 255));
+    var errStatus = new AtomicReference<>("");
+    SwingUtilities.invokeAndWait(() ->
+        holder[0] = new DoomDemo(errCpu, temp, false, s -> errStatus.set(s.status()), null));
+    holder[0].play();
+    assertEquals("EBREAK • [baremetal] I_Error: boom", errStatus.get());
+    SwingUtilities.invokeAndWait(() -> {
+      assertTrue(holder[0].window.getTitle().contains("I_Error: boom"));
+      holder[0].window.dispose();
+    });
+
+    var oneLineCpu = new Kernel64();
+    oneLineCpu.store(DoomDemo.CONSOLE, 1, BigInteger.valueOf('X'));
+    SwingUtilities.invokeAndWait(() -> holder[0] = new DoomDemo(oneLineCpu, temp, false, null, null));
+    assertEquals("X", holder[0].consoleTail());
+    SwingUtilities.invokeAndWait(holder[0].window::dispose);
+
+    var fullLogCpu = new Kernel64();
+    for (int i = 0; i < 65536; i++)
+      fullLogCpu.store(DoomDemo.CONSOLE.add(BigInteger.valueOf(i)), 1, BigInteger.valueOf('A'));
+    SwingUtilities.invokeAndWait(() -> holder[0] = new DoomDemo(fullLogCpu, temp, false, null, null));
+    assertEquals(65536, holder[0].consoleTail().length());
+    SwingUtilities.invokeAndWait(holder[0].window::dispose);
   }
 }

@@ -116,8 +116,11 @@ class MainSmokeTest {
           find(panel, "PC").doClick(0); // while running
           find(panel, "View").doClick(0);
           find(panel, "Pause").doClick(0);
-          panel.applySnapshot(new DoomDemo.Snapshot(0, 0, 0, 0, "Paused", new long[32], new long[32],
+          panel.applySnapshot(new DoomDemo.Snapshot(0, 0, 0, 0, "Running", new long[32], new long[32],
               java.math.BigInteger.ZERO, new byte[160])); // ignored while paused
+          panel.applySnapshot(new DoomDemo.Snapshot(0, 0, 0, 0, "EBREAK • test", new long[32], new long[32],
+              java.math.BigInteger.ZERO, new byte[160])); // final halt status still shown while paused
+          assertTrue(panel.status.getText().contains("EBREAK • test"));
           find(panel, "PC").doClick(0); // while paused
           find(panel, "Run").doClick(0);
           panel.applySnapshot(panel.session.captureSnapshot("Running"));
@@ -129,6 +132,8 @@ class MainSmokeTest {
               java.math.BigInteger.ONE.shiftLeft(64).subtract(java.math.BigInteger.ONE), new byte[160]));
           var closedSession = panel.session;
           closedSession.close();
+          panel.applySnapshot(new DoomDemo.Snapshot(0, 0, 0, 0, "EBREAK", regs, fp,
+              java.math.BigInteger.ZERO, new byte[160])); // ignored while closed
           try {
             Thread.sleep(30);
           } catch (InterruptedException ignored) {

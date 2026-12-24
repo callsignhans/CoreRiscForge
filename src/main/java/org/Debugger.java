@@ -196,7 +196,8 @@ final class Debugger extends JPanel {
   }
 
   void applySnapshot(DoomDemo.Snapshot s) {
-    if (session == null || !session.isRunning()) return;
+    if (session == null || !session.isOpen() || !session.isRunning() && "Running".equals(s.status()))
+      return;
     lastPc = s.pc();
     BigInteger current = unsigned64(s.pc());
     String next = current.add(BigInteger.valueOf(3)).bitLength() > 64

@@ -9,6 +9,7 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -22,6 +23,7 @@ final class DoomDemo extends JPanel {
   static final BigInteger FRAME = BigInteger.valueOf(0x10040000);
   static final BigInteger KEY = FRAME.add(BigInteger.valueOf(4));
   static final BigInteger FORMAT = FRAME.add(BigInteger.valueOf(12));
+  static final BigInteger CONSOLE = BigInteger.valueOf(0x11000000);
   private static final long SNAPSHOT_NANOS = 66_000_000L;
   private static final String TITLE = "CoreRiscForge • Doom";
 
@@ -221,6 +223,19 @@ final class DoomDemo extends JPanel {
     return new Snapshot(pc.longValue(), next, cpu.fcsr(), cpu.retired(), state, regs, fp, base, bytes);
   }
 
+  String consoleTail() {
+    byte[] buf = new byte[65536];
+    int n = 0;
+    while (n < buf.length) {
+      int ch = cpu.load(CONSOLE.add(BigInteger.valueOf(n)), 1).intValue();
+      if (ch == 0) break;
+      buf[n++] = (byte) ch;
+    }
+    String text = new String(buf, 0, n, StandardCharsets.UTF_8).stripTrailing();
+    int nl = text.lastIndexOf('\n');
+    return nl >= 0 ? text.substring(nl + 1).strip() : text;
+  }
+
   void play() {
     try {
       int frame = cpu.load(FRAME, 4).intValue(), shown = 0;
@@ -267,11 +282,18 @@ final class DoomDemo extends JPanel {
           start = now;
         }
       }
-      if (onSnapshot != null)
-        onSnapshot.accept(captureSnapshot(cpu.stopReason().isEmpty() ? "Paused" : cpu.stopReason()));
-      title(cpu.stopReason().isEmpty() ? "Paused" : cpu.stopReason());
+      String reason = cpu.stopReason().isEmpty() ? "Paused" : cpu.stopReason();
+      String tail = cpu.stopReason().isEmpty() ? "" : consoleTail();
+      String status = tail.isEmpty() ? reason : reason + " • " + tail;
+      if (!tail.isEmpty()) System.err.println("[Doom] " + status);
+      if (onSnapshot != null) onSnapshot.accept(captureSnapshot(status));
+      title(status);
     } catch (RuntimeException e) {
-      title("Stopped • " + e.getMessage());
+      String status = "Stopped • " + e.getMessage();
+      System.err.println("[Doom] " + status);
+      e.printStackTrace(System.err);
+      if (onSnapshot != null) onSnapshot.accept(captureSnapshot(status));
+      title(status);
     } finally {
       devices.close();
     }
