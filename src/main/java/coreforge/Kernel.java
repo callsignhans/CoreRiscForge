@@ -7,9 +7,11 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.function.Function;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** A single hart. Debugger addresses and integer snapshots are unsigned, including RV128. */
-public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> {
+public abstract class Kernel<T extends Register<T>> implements KernelCommand<T>, KernelDebug {
   final String extensions;
   final BigInteger limit;
   private final int width;
@@ -64,6 +66,51 @@ public abstract class Kernel<T extends Register<T>> implements KernelCommand<T> 
 
   public int xlen() {
     return width;
+  }
+
+  /** Returns the register slot index holding the program counter. */
+  public int getNumberPC() {
+    return REGISTER_COUNT - 1;
+  }
+
+  /**
+   * Captures all 33 register slots (x0–x31 and pc). For RV128, each value holds the low 64 bits;
+   * use {@link #x(int)} for the full 128-bit unsigned value.
+   */
+  @Override
+  public List<RegisterValue> dumpRegisters() {
+    List<RegisterValue> values = new ArrayList<>(REGISTER_COUNT);
+    for (int index = 0; index < REGISTER_COUNT; index++) {
+      values.add(new RegisterValue(index, x(index).longValue()));
+    }
+    return List.copyOf(values);
+  }
+
+  /**
+   * Reads consecutive cells of the requested width. For RV64 and RV128, negative {@code long}
+   * addresses are interpreted as unsigned 64-bit addresses.
+   */
+  @Override
+  public Stream<MemoryCell> dumpMemory(long startAddress, int count, DumpWidth width) {
+    int cellSize = width.bytes();
+    if (count < 0) {
+      throw new IllegalArgumentException("Dump count must not be negative");
+    }
+    if (this.width == 32 && startAddress < 0) {
+      throw new IllegalArgumentException("Dump exceeds the RV32 address range");
+    }
+    BigInteger start =
+        startAddress < 0 ? valueOf(startAddress).add(ONE.shiftLeft(64)) : valueOf(startAddress);
+    BigInteger byteCount = valueOf((long) count * cellSize);
+    if (start.add(byteCount).compareTo(limit.add(ONE)) > 0) {
+      throw new IllegalArgumentException("Dump exceeds the RV" + this.width + " address range");
+    }
+    return IntStream.range(0, count)
+        .mapToObj(
+            index -> {
+              BigInteger address = start.add(valueOf((long) index * cellSize));
+              return new MemoryCell(address.longValue(), load(address, cellSize).longValue());
+            });
   }
 
   public int alignment() {

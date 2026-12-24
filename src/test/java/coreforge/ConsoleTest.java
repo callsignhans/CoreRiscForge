@@ -92,4 +92,44 @@ class ConsoleTest {
     assertThrows(IllegalArgumentException.class, () -> cpu.dumpMemory(-1, 1, DumpWidth.BYTE));
     assertThrows(IllegalArgumentException.class, () -> cpu.dumpMemory(0, -1, DumpWidth.BYTE));
   }
+
+  @Test
+  void supportsKernelDebugAndConsoleEquallyAcrossAllKernels() throws IOException {
+    for (int xlen : new int[] {32, 64, 128}) {
+      Kernel<?> cpu = Kernel.create(xlen, "MAFDBC");
+      assertEquals(32, cpu.getNumberPC());
+      cpu.set(5, java.math.BigInteger.valueOf(0x1234_5678L));
+      cpu.set(32, java.math.BigInteger.valueOf(0x40));
+      cpu.store(
+          java.math.BigInteger.valueOf(0x100),
+          8,
+          java.math.BigInteger.valueOf(0x0102_0304_0506_0789L));
+
+      var regs = cpu.dumpRegisters();
+      assertEquals(KernelCommand.REGISTER_COUNT, regs.size());
+      assertEquals(0x1234_5678L, regs.get(5).value());
+      assertEquals(0x40L, regs.get(32).value());
+      assertEquals(
+          0x0102_0304_0506_0789L,
+          cpu.dumpMemory(0x100, 1, DumpWidth.LONG).findFirst().orElseThrow().value());
+
+      var output = new StringWriter();
+      new Console(cpu, new StringReader("state\ndump ram 0x100 1 int\nquit\n"), output).run();
+      var lines = output.toString().lines().toList();
+      assertTrue(lines.contains("x5 = 0x12345678"));
+      assertTrue(lines.contains("0x00000100 = 0x05060789"));
+    }
+
+    Kernel64 k64 = new Kernel64();
+    long topByte = -1L; // 0xFFFF_FFFF_FFFF_FFFF unsigned
+    k64.store(
+        java.math.BigInteger.ONE.shiftLeft(64).subtract(java.math.BigInteger.ONE),
+        1,
+        java.math.BigInteger.valueOf(0xAB));
+    assertEquals(0xABL, k64.dumpMemory(topByte, 1, DumpWidth.BYTE).findFirst().orElseThrow().value());
+    assertThrows(IllegalArgumentException.class, () -> k64.dumpMemory(topByte, 2, DumpWidth.BYTE));
+
+    Kernel128 k128 = new Kernel128();
+    assertEquals(1, k128.dumpMemory(topByte, 1, DumpWidth.BYTE).count());
+  }
 }
